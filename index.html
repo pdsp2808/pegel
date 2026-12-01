@@ -253,7 +253,7 @@
 
           <!-- Untere Widget-Zeile: MeteoLux Wetterbericht links + Prognose rechts -->
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
-            <a id="meteolux-report-link" href="https://cdn.ana.lu/met/bulletin/gp/de/archives/latest.pdf" target="_blank" rel="noopener noreferrer" title="Wetterbericht MeteoLux (PDF)" class="inline-flex items-center space-x-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline min-w-0">
+            <a id="meteolux-report-link" href="https://meteolux.public.lu/de.html" target="_blank" rel="noopener noreferrer" title="Wetterbericht MeteoLux (PDF)" class="inline-flex items-center space-x-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline min-w-0">
               <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
               <span class="truncate">Wetterbericht MeteoLux</span>
             </a>
@@ -531,7 +531,7 @@
       &copy; Patrick Pinto (2026) &bull;
       <a href="https://www.cisreisdorf.lu" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">www.cisreisdorf.lu</a>
     </p>
-    <p>Rohdaten: <a href="https://www.inondations.lu" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">inondations.lu</a> &bull; <a href="https://www.lu-alert.lu" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">lu-alert.lu</a> &bull; Wetter: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">Open-Meteo.com</a></p>
+    <p>Rohdaten: <a href="https://www.inondations.lu" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">inondations.lu</a> &bull; <a href="https://www.lu-alert.lu" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">lu-alert.lu</a> &bull; Wetter: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">Open-Meteo.com</a> &bull; <a href="https://meteolux.public.lu/de.html" target="_blank" rel="noopener noreferrer" class="hover:underline text-gray-600 dark:text-gray-400">MeteoLux</a></p>
     <p class="text-[11px] italic opacity-75">Alle Angaben ohne Gewähr.</p>
   </footer>
 
@@ -678,7 +678,7 @@
       "Capellen": { lat: 49.64, lon: 6.00 }
     };
 
-    const METEOLUX_REPORT_URL = "https://cdn.ana.lu/met/bulletin/gp/de/archives/latest.pdf";
+    const METEOLUX_REPORT_URL = "https://meteolux.public.lu/de.html";
 
     const LU_ALERT_WORKER_URL = "https://lu-alert-proxy.patrick95tuga.workers.dev/";
 
@@ -1889,10 +1889,7 @@
 
     function parseMatrixCSV(csvText) {
       parsedData = {};
-      const lines = csvText.split(/
-
-|
-/).filter(line => line.trim().length > 0);
+      const lines = csvText.split(/\r?\n/).filter(line => line.trim().length > 0);
       if (lines.length < 2) return null;
 
       const delimiter = lines[0].includes(';') ? ';' : ',';
