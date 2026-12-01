@@ -46,6 +46,90 @@
       white-space: nowrap;
       padding: 0 0.35rem;
     }
+
+    /* Animierte Wetter-SVGs */
+    @keyframes w-sun-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes w-sun-pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    @keyframes w-cloud-drift {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(2.5px); }
+    }
+    @keyframes w-cloud-drift-slow {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-2px); }
+    }
+    @keyframes w-rain-fall {
+      0% { transform: translateY(-2px); opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { transform: translateY(4px); opacity: 0; }
+    }
+    @keyframes w-snow-fall {
+      0% { transform: translate(0px, -2px); opacity: 0.3; }
+      50% { transform: translate(1.5px, 1.5px); opacity: 1; }
+      100% { transform: translate(-1px, 4.5px); opacity: 0; }
+    }
+    @keyframes w-lightning-flash {
+      0%, 60%, 100% { opacity: 0.2; transform: scale(0.96); }
+      65%, 75% { opacity: 1; transform: scale(1.06); }
+      70% { opacity: 0.35; }
+    }
+    @keyframes w-fog-slide {
+      0%, 100% { transform: translateX(-1.5px); opacity: 0.75; }
+      50% { transform: translateX(1.5px); opacity: 1; }
+    }
+
+    .w-anim-sun-rays {
+      transform-origin: 24px 24px;
+      animation: w-sun-spin 18s linear infinite;
+    }
+    .w-anim-sun-core {
+      transform-origin: 24px 24px;
+      animation: w-sun-pulse 3.6s ease-in-out infinite;
+    }
+    .w-anim-partly-sun-rays {
+      transform-origin: 17px 17px;
+      animation: w-sun-spin 18s linear infinite;
+    }
+    .w-anim-cloud {
+      animation: w-cloud-drift 4.2s ease-in-out infinite;
+    }
+    .w-anim-cloud-back {
+      animation: w-cloud-drift-slow 5.2s ease-in-out infinite;
+    }
+    .w-anim-drop-1 {
+      animation: w-rain-fall 1.15s linear infinite;
+    }
+    .w-anim-drop-2 {
+      animation: w-rain-fall 1.15s linear 0.38s infinite;
+    }
+    .w-anim-drop-3 {
+      animation: w-rain-fall 1.15s linear 0.76s infinite;
+    }
+    .w-anim-snow-1 {
+      animation: w-snow-fall 1.8s ease-in-out infinite;
+    }
+    .w-anim-snow-2 {
+      animation: w-snow-fall 1.8s ease-in-out 0.6s infinite;
+    }
+    .w-anim-snow-3 {
+      animation: w-snow-fall 1.8s ease-in-out 1.2s infinite;
+    }
+    .w-anim-bolt {
+      transform-origin: 24px 34px;
+      animation: w-lightning-flash 2.6s ease-in-out infinite;
+    }
+    .w-anim-fog-1 {
+      animation: w-fog-slide 3.2s ease-in-out infinite;
+    }
+    .w-anim-fog-2 {
+      animation: w-fog-slide 3.2s ease-in-out 1.1s infinite;
+    }
   </style>
 </head>
 <body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
@@ -143,8 +227,8 @@
         <div class="bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-850 border border-gray-200 dark:border-gray-700 rounded-xl p-3 shadow-sm text-xs flex flex-col space-y-2.5 w-full lg:w-[410px] shrink-0">
           
           <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <span id="w-icon" class="text-2xl leading-none">☀️</span>
+            <div class="flex items-center space-x-2.5">
+              <div id="w-icon" class="w-10 h-10 flex items-center justify-center shrink-0"></div>
               <div class="flex flex-col">
                 <div class="flex items-baseline space-x-1.5">
                   <span id="w-temp" class="text-base font-extrabold text-gray-900 dark:text-white">-- °C</span>
@@ -169,7 +253,7 @@
 
           <!-- Untere Widget-Zeile: MeteoLux Wetterbericht links + Prognose rechts -->
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
-            <a id="meteolux-report-link" href="https://www.meteolux.lu/de/filedownload/69/Allgemeine_Wettervorhersage_von_7_Uhr.pdf/340" target="_blank" rel="noopener noreferrer" title="Wetterbericht MeteoLux von 07 Uhr" class="inline-flex items-center space-x-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline min-w-0">
+            <a id="meteolux-report-link" href="https://cdn.ana.lu/met/bulletin/gp/de/archives/latest.pdf" target="_blank" rel="noopener noreferrer" title="Wetterbericht MeteoLux (PDF)" class="inline-flex items-center space-x-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline min-w-0">
               <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
               <span class="truncate">Wetterbericht MeteoLux</span>
             </a>
@@ -594,8 +678,7 @@
       "Capellen": { lat: 49.64, lon: 6.00 }
     };
 
-    const METEOLUX_REPORT_7H_URL = "https://www.meteolux.lu/de/filedownload/69/Allgemeine_Wettervorhersage_von_7_Uhr.pdf/340";
-    const METEOLUX_REPORT_14H_URL = "https://www.meteolux.lu/de/filedownload/69/Allgemeine_Wettervorhersage_von_14_Uhr.pdf/340";
+    const METEOLUX_REPORT_URL = "https://cdn.ana.lu/met/bulletin/gp/de/archives/latest.pdf";
 
     const LU_ALERT_WORKER_URL = "https://lu-alert-proxy.patrick95tuga.workers.dev/";
 
@@ -726,16 +809,12 @@
     let mainChartInstance = null;
     let sparklineInstances = {};
 
-    // Einklapp-Zustände für Mobile im Verlaufsdiagramm
     let mobileKennwerteExpanded = false;
     let mobileAllStationsExpanded = false;
 
-    // Manuelle Overrides für Kennwert-Linien bei genau 1 ausgewählter Station:
-    // true = Linie erzwingen, false = Linie unterdrücken
     let manualThresholdOverrides = {};
     let lastSingleStationKey = null;
 
-    // Tatsächlich im sichtbaren Chart gezeichnete Kennwerte (für exakte Markierung der Kästchen)
     let actuallyDrawnThresholdKeys = new Set();
 
     let rawAlertsXml = null;
@@ -756,6 +835,8 @@
       updateMeteoLuxReportLink();
       renderKennwerteLegendContent();
       renderAlertLegendContent();
+      const wIconEl = document.getElementById('w-icon');
+      if (wIconEl) wIconEl.innerHTML = getAnimatedWeatherSvg('clear', 38);
       lucide.createIcons();
       fetchData();
       loadWeather(currentLat, currentLon);
@@ -763,10 +844,6 @@
       setInterval(() => {
         fetchData();
       }, 300000);
-
-      setInterval(() => {
-        updateMeteoLuxReportLink();
-      }, 60000);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -919,17 +996,8 @@
     function updateMeteoLuxReportLink() {
       const linkEl = document.getElementById('meteolux-report-link');
       if (!linkEl) return;
-
-      const hour = new Date().getHours();
-      const isMorningEdition = (hour >= 7 && hour < 14);
-
-      if (isMorningEdition) {
-        linkEl.href = METEOLUX_REPORT_7H_URL;
-        linkEl.title = 'Wetterbericht MeteoLux von 07 Uhr';
-      } else {
-        linkEl.href = METEOLUX_REPORT_14H_URL;
-        linkEl.title = 'Wetterbericht MeteoLux von 14 Uhr';
-      }
+      linkEl.href = METEOLUX_REPORT_URL;
+      linkEl.title = 'Wetterbericht MeteoLux (PDF)';
     }
 
     function handleHeaderAlertClick() {
@@ -1176,14 +1244,161 @@
     }
 
     function getWeatherDetails(code) {
-      let desc = "Klar";
-      let icon = "☀️";
-      if (code >= 1 && code <= 3) { desc = 'Bewölkt'; icon = "☁️"; }
-      else if (code >= 45 && code <= 48) { desc = 'Nebel'; icon = "🌫️"; }
-      else if (code >= 51 && code <= 67) { desc = 'Regen'; icon = "🌧️"; }
-      else if (code >= 71 && code <= 77) { desc = 'Schnee'; icon = "❄️"; }
-      else if (code >= 95) { desc = 'Gewitter'; icon = "⛈️"; }
-      return { desc, icon };
+      if (code === 0) return { desc: 'Klar', type: 'clear' };
+      if (code === 1 || code === 2) return { desc: 'Leicht bewölkt', type: 'partly-cloudy' };
+      if (code === 3) return { desc: 'Bedeckt', type: 'cloudy' };
+      if (code >= 45 && code <= 48) return { desc: 'Nebel', type: 'fog' };
+      if (code >= 51 && code <= 57) return { desc: 'Nieselregen', type: 'drizzle' };
+      if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { desc: 'Regen', type: 'rain' };
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { desc: 'Schnee', type: 'snow' };
+      if (code >= 95) return { desc: 'Gewitter', type: 'thunderstorm' };
+      return { desc: 'Klar', type: 'clear' };
+    }
+
+    function getAnimatedWeatherSvg(type, size = 38) {
+      const uid = Math.random().toString(36).substring(2, 8);
+      const sunGradId = `sunGrad-${uid}`;
+      const cloudGradId = `cloudGrad-${uid}`;
+
+      const defs = `
+        <defs>
+          <linearGradient id="${sunGradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#f59e0b" />
+          </linearGradient>
+          <linearGradient id="${cloudGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="100%" stop-color="#cbd5e1" />
+          </linearGradient>
+        </defs>
+      `;
+
+      const cloudPath = `M14 33h19a7 7 0 0 0 .7-13.96A9.5 9.5 0 0 0 15.2 16.5 7.5 7.5 0 0 0 14 33z`;
+
+      switch (type) {
+        case 'clear':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-sun-rays" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round">
+                <line x1="24" y1="5" x2="24" y2="9.5" />
+                <line x1="24" y1="38.5" x2="24" y2="43" />
+                <line x1="5" y1="24" x2="9.5" y2="24" />
+                <line x1="38.5" y1="24" x2="43" y2="24" />
+                <line x1="10.6" y1="10.6" x2="13.8" y2="13.8" />
+                <line x1="34.2" y1="34.2" x2="37.4" y2="37.4" />
+                <line x1="37.4" y1="10.6" x2="34.2" y2="13.8" />
+                <line x1="13.8" y1="34.2" x2="10.6" y2="37.4" />
+              </g>
+              <circle class="w-anim-sun-core" cx="24" cy="24" r="10.5" fill="url(#${sunGradId})" stroke="#f59e0b" stroke-width="1.2" />
+            </svg>
+          `;
+
+        case 'partly-cloudy':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-partly-sun-rays" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round">
+                <line x1="17" y1="5" x2="17" y2="8" />
+                <line x1="17" y1="26" x2="17" y2="29" />
+                <line x1="5" y1="17" x2="8" y2="17" />
+                <line x1="26" y1="17" x2="29" y2="17" />
+                <line x1="8.5" y1="8.5" x2="10.7" y2="10.7" />
+                <line x1="23.3" y1="23.3" x2="25.5" y2="25.5" />
+                <line x1="25.5" y1="8.5" x2="23.3" y2="10.7" />
+                <line x1="10.7" y1="23.3" x2="8.5" y2="25.5" />
+              </g>
+              <circle cx="17" cy="17" r="7.5" fill="url(#${sunGradId})" stroke="#f59e0b" stroke-width="1" />
+              <g class="w-anim-cloud">
+                <path d="${cloudPath}" fill="url(#${cloudGradId})" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round" />
+              </g>
+            </svg>
+          `;
+
+        case 'cloudy':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud-back" opacity="0.75">
+                <path d="M18 26h14a5.5 5.5 0 0 0 .5-10.97A7.5 7.5 0 0 0 18.2 13a6 6 0 0 0-.2 13z" fill="#94a3b8" />
+              </g>
+              <g class="w-anim-cloud">
+                <path d="${cloudPath}" fill="url(#${cloudGradId})" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" />
+              </g>
+            </svg>
+          `;
+
+        case 'fog':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud">
+                <path d="M14 27h19a6.5 6.5 0 0 0 .6-12.97A9 9 0 0 0 15.2 11.8 7 7 0 0 0 14 27z" fill="url(#${cloudGradId})" stroke="#94a3b8" stroke-width="1.4" />
+              </g>
+              <g stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round">
+                <line class="w-anim-fog-1" x1="10" y1="32.5" x2="38" y2="32.5" />
+                <line class="w-anim-fog-2" x1="13" y1="38" x2="35" y2="38" />
+              </g>
+            </svg>
+          `;
+
+        case 'drizzle':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud">
+                <path d="M14 29h19a6.8 6.8 0 0 0 .6-13.57A9.2 9.2 0 0 0 15.2 13.1 7.2 7.2 0 0 0 14 29z" fill="url(#${cloudGradId})" stroke="#94a3b8" stroke-width="1.4" />
+              </g>
+              <g stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+                <line class="w-anim-drop-1" x1="17" y1="33" x2="16" y2="37" />
+                <line class="w-anim-drop-2" x1="24" y1="33" x2="23" y2="37" />
+                <line class="w-anim-drop-3" x1="31" y1="33" x2="30" y2="37" />
+              </g>
+            </svg>
+          `;
+
+        case 'rain':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud">
+                <path d="M14 28h19a6.8 6.8 0 0 0 .6-13.57A9.2 9.2 0 0 0 15.2 12.1 7.2 7.2 0 0 0 14 28z" fill="url(#${cloudGradId})" stroke="#64748b" stroke-width="1.4" />
+              </g>
+              <g stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round">
+                <line class="w-anim-drop-1" x1="16.5" y1="32" x2="14.5" y2="39" />
+                <line class="w-anim-drop-2" x1="24" y1="32" x2="22" y2="39" />
+                <line class="w-anim-drop-3" x1="31.5" y1="32" x2="29.5" y2="39" />
+              </g>
+            </svg>
+          `;
+
+        case 'snow':
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud">
+                <path d="M14 28h19a6.8 6.8 0 0 0 .6-13.57A9.2 9.2 0 0 0 15.2 12.1 7.2 7.2 0 0 0 14 28z" fill="url(#${cloudGradId})" stroke="#94a3b8" stroke-width="1.4" />
+              </g>
+              <g fill="#7dd3fc">
+                <circle class="w-anim-snow-1" cx="16.5" cy="34.5" r="2.1" />
+                <circle class="w-anim-snow-2" cx="24" cy="35.5" r="2.1" />
+                <circle class="w-anim-snow-3" cx="31.5" cy="34.5" r="2.1" />
+              </g>
+            </svg>
+          `;
+
+        case 'thunderstorm':
+        default:
+          return `
+            <svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              ${defs}
+              <g class="w-anim-cloud">
+                <path d="M14 28h19a6.8 6.8 0 0 0 .6-13.57A9.2 9.2 0 0 0 15.2 12.1 7.2 7.2 0 0 0 14 28z" fill="#64748b" stroke="#475569" stroke-width="1.4" />
+              </g>
+              <polygon class="w-anim-bolt" points="25,26 19.5,35 24,35 21.5,43 30,32.5 25.5,32.5" fill="#facc15" stroke="#eab308" stroke-width="0.8" stroke-linejoin="round" />
+            </svg>
+          `;
+      }
     }
 
     async function loadWeather(lat, lon) {
@@ -1196,7 +1411,7 @@
         document.getElementById("w-hum").textContent = current.relative_humidity_2m + "%";
         const details = getWeatherDetails(current.weather_code);
         document.getElementById("w-status").textContent = details.desc;
-        document.getElementById("w-icon").textContent = details.icon;
+        document.getElementById("w-icon").innerHTML = getAnimatedWeatherSvg(details.type, 38);
         if (activeForecastMode) renderForecast();
       } catch (e) {
         document.getElementById("w-status").textContent = "N/A";
@@ -1241,9 +1456,9 @@
           const temp = Math.round(hourly.temperature_2m[i]);
           const details = getWeatherDetails(hourly.weather_code[i]);
           container.innerHTML += `
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded p-1.5 text-center min-w-[65px] shrink-0 text-[11px]">
+            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded p-1.5 text-center min-w-[65px] shrink-0 text-[11px] flex flex-col items-center">
               <div class="font-bold text-gray-400">${timeStr}</div>
-              <div class="text-base my-0.5">${details.icon}</div>
+              <div class="my-0.5 flex items-center justify-center">${getAnimatedWeatherSvg(details.type, 26)}</div>
               <div class="font-bold text-gray-900 dark:text-white">${temp}°C</div>
             </div>`;
         }
@@ -1257,9 +1472,9 @@
           const minTemp = Math.round(daily.temperature_2m_min[i]);
           const details = getWeatherDetails(daily.weather_code[i]);
           container.innerHTML += `
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded p-1.5 text-center min-w-[65px] shrink-0 text-[11px]">
+            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded p-1.5 text-center min-w-[65px] shrink-0 text-[11px] flex flex-col items-center">
               <div class="font-bold text-gray-400">${dayName}</div>
-              <div class="text-base my-0.5">${details.icon}</div>
+              <div class="my-0.5 flex items-center justify-center">${getAnimatedWeatherSvg(details.type, 26)}</div>
               <div class="font-bold text-gray-900 dark:text-white">${maxTemp}° / ${minTemp}°</div>
             </div>`;
         }
@@ -1674,7 +1889,10 @@
 
     function parseMatrixCSV(csvText) {
       parsedData = {};
-      const lines = csvText.split(/\r\n|\n/).filter(line => line.trim().length > 0);
+      const lines = csvText.split(/
+
+|
+/).filter(line => line.trim().length > 0);
       if (lines.length < 2) return null;
 
       const delimiter = lines[0].includes(';') ? ';' : ',';
