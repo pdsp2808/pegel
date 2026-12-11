@@ -47,6 +47,20 @@
       padding: 0 0.35rem;
     }
 
+    /* Header-Alert Laufschrift nur bei Überlänge auf Desktop */
+    @keyframes header-alert-marquee {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(var(--marquee-shift, -40%)); }
+    }
+    .header-alert-marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      animation: header-alert-marquee var(--marquee-duration, 8s) linear infinite alternate;
+    }
+    #header-alert-badge:hover .header-alert-marquee-track {
+      animation-play-state: paused;
+    }
+
     /* Animierte Wetter-SVGs */
     @keyframes w-sun-spin {
       from { transform: rotate(0deg); }
@@ -168,11 +182,14 @@
 
         <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
           <!-- Header-Indikator für aktive / geplante Warnungen -->
-          <div id="header-alert-badge" onclick="handleHeaderAlertClick()" class="hidden cursor-pointer items-center space-x-1 px-2 py-1 bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors" title="Aktive Notfallmeldungen vorhanden - Klicken zum Anzeigen">
-            <span id="header-alert-icon-slot" class="inline-flex items-center justify-center">
+          <div id="header-alert-badge" onclick="handleHeaderAlertClick()" class="hidden cursor-pointer items-center space-x-1.5 px-2 py-1 bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-700 dark:text-amber-300 hover:opacity-95 transition-all shrink-0" title="Aktive Notfallmeldungen vorhanden - Klicken zum Anzeigen">
+            <span id="header-alert-icon-slot" class="inline-flex items-center justify-center shrink-0">
               <i data-lucide="triangle-alert" class="w-4 h-4 text-amber-500 animate-pulse"></i>
             </span>
-            <span id="header-alert-count" class="text-xs font-bold">0</span>
+            <span id="header-alert-count" class="text-xs font-bold leading-none">0</span>
+            <span id="header-alert-text-viewport" class="hidden sm:inline-block overflow-hidden align-middle max-w-[140px] lg:max-w-[185px] text-xs font-bold leading-none">
+              <span id="header-alert-text-track" class="whitespace-nowrap"></span>
+            </span>
           </div>
 
           <div class="flex flex-col text-right">
@@ -849,6 +866,12 @@
         fetchData();
       }, 300000);
 
+      window.addEventListener('resize', () => {
+        if (currentAlertsData.length === 1) {
+          updateHeaderAlertMarquee();
+        }
+      });
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           const kennwerteModal = document.getElementById('kennwerte-legend-modal');
@@ -1016,6 +1039,27 @@
       const section = document.getElementById('lu-alert-section');
       if (section) {
         section.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function updateHeaderAlertMarquee() {
+      const viewport = document.getElementById('header-alert-text-viewport');
+      const track = document.getElementById('header-alert-text-track');
+      if (!viewport || !track) return;
+
+      track.classList.remove('header-alert-marquee-track');
+      track.style.removeProperty('--marquee-shift');
+      track.style.removeProperty('--marquee-duration');
+
+      if (window.innerWidth < 640 || currentAlertsData.length !== 1) return;
+
+      const overflowPx = track.scrollWidth - viewport.clientWidth;
+      if (overflowPx > 2) {
+        const shiftPx = -(overflowPx + 6);
+        const durationSec = Math.max(5, Math.min(16, overflowPx / 18 + 4));
+        track.style.setProperty('--marquee-shift', `${shiftPx}px`);
+        track.style.setProperty('--marquee-duration', `${durationSec.toFixed(1)}s`);
+        track.classList.add('header-alert-marquee-track');
       }
     }
 
@@ -1208,6 +1252,7 @@
       applyTheme(isDark);
       if (mainChartInstance) renderMainChart();
       renderDashboard();
+      if (rawAlertsXml) renderAlerts(rawAlertsXml);
     }
 
     function switchTab(tabId) {
@@ -1519,7 +1564,7 @@
       return 'other';
     }
 
-    function getHeaderAlertIconConfig(alertsList, hasAnyActive) {
+    function getHeaderAlertIconConfig(alertsList, hasAnyActive, useCategoryTextColor = false) {
       if (!alertsList || alertsList.length === 0) {
         return { icon: 'triangle-alert', colorClass: 'text-amber-500' };
       }
@@ -1537,15 +1582,23 @@
       if (!hasAnyActive) {
         return {
           icon: cfg.icon,
-          colorClass: 'text-slate-500 dark:text-slate-400'
+          colorClass: 'text-slate-600 dark:text-slate-300'
         };
       }
 
       const pulseClass = cfg.icon === 'triangle-alert' ? ' animate-pulse' : '';
       return {
         icon: cfg.icon,
-        colorClass: `${cfg.colorClass}${pulseClass}`
+        colorClass: useCategoryTextColor ? `text-current${pulseClass}` : `${cfg.colorClass}${pulseClass}`
       };
+    }
+
+    function getHeaderCategoryBadgeClass(item) {
+      if (!item || item.isScheduled) {
+        return 'bg-slate-200/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 opacity-80';
+      }
+      const styleObj = ALERT_LEVEL_STYLES[item.levelCode] || ALERT_LEVEL_STYLES.S3;
+      return `${styleObj.badgeClass} border border-black/10 dark:border-white/15 shadow-xs`;
     }
 
     function normalizeLangCode(rawLang = '') {
@@ -1679,6 +1732,8 @@
       const headerAlertBadge = document.getElementById('header-alert-badge');
       const headerAlertCount = document.getElementById('header-alert-count');
       const headerAlertIconSlot = document.getElementById('header-alert-icon-slot');
+      const headerAlertTextViewport = document.getElementById('header-alert-text-viewport');
+      const headerAlertTextTrack = document.getElementById('header-alert-text-track');
 
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, "text/xml");
@@ -1767,26 +1822,64 @@
           `;
         }).join('');
 
-        if (headerAlertBadge && headerAlertCount) {
+        if (headerAlertBadge) {
+          const isSingleAlert = alertsList.length === 1;
+          const primaryAlert = alertsList[0];
+          const primaryLangData = getItemLangData(primaryAlert, globalAlertLang);
+          const headlineText = primaryLangData.content.headline || 'Warnmeldung';
           const hasAnyActive = alertsList.some(a => !a.isScheduled);
-          headerAlertCount.textContent = alertsList.length;
 
-          if (hasAnyActive) {
-            headerAlertBadge.className = 'cursor-pointer items-center space-x-1 px-2 py-1 bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors flex';
+          if (isSingleAlert) {
+            const singleBadgeClass = getHeaderCategoryBadgeClass(primaryAlert);
+            headerAlertBadge.className = `cursor-pointer inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg transition-all shrink-0 ${singleBadgeClass}`;
+            headerAlertBadge.title = `${headlineText} - Klicken für Details`;
+
+            if (headerAlertCount) {
+              headerAlertCount.textContent = '';
+              headerAlertCount.classList.add('hidden');
+            }
+            if (headerAlertTextViewport && headerAlertTextTrack) {
+              headerAlertTextTrack.textContent = headlineText;
+              headerAlertTextViewport.classList.remove('hidden');
+              headerAlertTextViewport.classList.add('sm:inline-block');
+            }
+            if (headerAlertIconSlot) {
+              const iconCfg = getHeaderAlertIconConfig([primaryAlert], !primaryAlert.isScheduled, true);
+              headerAlertIconSlot.innerHTML = `<i data-lucide="${iconCfg.icon}" class="w-4 h-4 ${iconCfg.colorClass}"></i>`;
+            }
           } else {
-            headerAlertBadge.className = 'cursor-pointer items-center space-x-1 px-2 py-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors flex';
-          }
+            if (hasAnyActive) {
+              headerAlertBadge.className = 'cursor-pointer inline-flex items-center space-x-1 px-2 py-1 bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shrink-0';
+            } else {
+              headerAlertBadge.className = 'cursor-pointer inline-flex items-center space-x-1 px-2 py-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors shrink-0';
+            }
+            headerAlertBadge.title = `${alertsList.length} Notfallmeldungen vorhanden - Klicken zum Anzeigen`;
 
-          if (headerAlertIconSlot) {
-            const iconCfg = getHeaderAlertIconConfig(alertsList, hasAnyActive);
-            headerAlertIconSlot.innerHTML = `<i data-lucide="${iconCfg.icon}" class="w-4 h-4 ${iconCfg.colorClass}"></i>`;
+            if (headerAlertCount) {
+              headerAlertCount.textContent = alertsList.length;
+              headerAlertCount.classList.remove('hidden');
+            }
+            if (headerAlertTextViewport && headerAlertTextTrack) {
+              headerAlertTextTrack.textContent = '';
+              headerAlertTextTrack.classList.remove('header-alert-marquee-track');
+              headerAlertTextViewport.classList.add('hidden');
+              headerAlertTextViewport.classList.remove('sm:inline-block');
+            }
+            if (headerAlertIconSlot) {
+              const iconCfg = getHeaderAlertIconConfig(alertsList, hasAnyActive, false);
+              headerAlertIconSlot.innerHTML = `<i data-lucide="${iconCfg.icon}" class="w-4 h-4 ${iconCfg.colorClass}"></i>`;
+            }
           }
         }
       } else {
         primaryContainer.innerHTML = "<div class='p-3 bg-white dark:bg-gray-800 rounded-xl text-gray-500 dark:text-gray-400 text-xs border border-gray-200 dark:border-gray-700'>Aktuell liegen keine aktiven Notfall- oder Unwetterwarnungen vor.</div>";
         if (headerAlertBadge) {
           headerAlertBadge.classList.add('hidden');
-          headerAlertBadge.classList.remove('flex');
+          headerAlertBadge.classList.remove('inline-flex', 'flex');
+        }
+        if (headerAlertTextTrack) {
+          headerAlertTextTrack.textContent = '';
+          headerAlertTextTrack.classList.remove('header-alert-marquee-track');
         }
       }
       
@@ -1824,6 +1917,7 @@
       }
 
       lucide.createIcons();
+      requestAnimationFrame(() => updateHeaderAlertMarquee());
     }
 
     async function fetchData() {
