@@ -47,15 +47,16 @@
       padding: 0 0.35rem;
     }
 
-    /* Header-Alert Laufschrift nur bei Überlänge auf Desktop */
-    @keyframes header-alert-marquee {
-      0%, 15% { transform: translateX(0); }
-      85%, 100% { transform: translateX(var(--marquee-shift, -40%)); }
+    /* Header-Alert Endlos-Laufschrift (rechts nach links) nur bei Überlänge auf Desktop */
+    @keyframes header-alert-marquee-loop {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(calc(-1 * var(--marquee-loop-width, 0px))); }
     }
     .header-alert-marquee-track {
       display: inline-block;
       white-space: nowrap;
-      animation: header-alert-marquee var(--marquee-duration, 8s) linear infinite alternate;
+      will-change: transform;
+      animation: header-alert-marquee-loop var(--marquee-duration, 8s) linear infinite;
     }
     #header-alert-badge:hover .header-alert-marquee-track {
       animation-play-state: paused;
@@ -844,6 +845,7 @@
     let activeDetailItem = null;
     let activeDetailIsRecall = false;
     let globalAlertLang = null;
+    let currentHeaderHeadline = '';
 
     let currentLat = 49.85;
     let currentLon = 6.27;
@@ -1047,19 +1049,29 @@
       const track = document.getElementById('header-alert-text-track');
       if (!viewport || !track) return;
 
+      const baseText = (currentHeaderHeadline || '').trim();
       track.classList.remove('header-alert-marquee-track');
-      track.style.removeProperty('--marquee-shift');
+      track.style.removeProperty('--marquee-loop-width');
       track.style.removeProperty('--marquee-duration');
+      track.textContent = baseText;
 
-      if (window.innerWidth < 640 || currentAlertsData.length !== 1) return;
+      if (!baseText || window.innerWidth < 640 || currentAlertsData.length !== 1) return;
 
-      const overflowPx = track.scrollWidth - viewport.clientWidth;
-      if (overflowPx > 2) {
-        const shiftPx = -(overflowPx + 6);
-        const durationSec = Math.max(5, Math.min(16, overflowPx / 18 + 4));
-        track.style.setProperty('--marquee-shift', `${shiftPx}px`);
-        track.style.setProperty('--marquee-duration', `${durationSec.toFixed(1)}s`);
-        track.classList.add('header-alert-marquee-track');
+      const singleWidth = track.scrollWidth;
+      const availableWidth = viewport.clientWidth;
+
+      if (singleWidth > availableWidth + 2) {
+        const separatorText = ' • ';
+        const cycleText = `${baseText}${separatorText}`;
+        track.textContent = `${cycleText}${cycleText}`;
+
+        const loopWidth = track.scrollWidth / 2;
+        if (loopWidth > 0) {
+          const durationSec = Math.max(5, Math.min(20, loopWidth / 26));
+          track.style.setProperty('--marquee-loop-width', `${loopWidth}px`);
+          track.style.setProperty('--marquee-duration', `${durationSec.toFixed(1)}s`);
+          track.classList.add('header-alert-marquee-track');
+        }
       }
     }
 
@@ -1830,6 +1842,7 @@
           const hasAnyActive = alertsList.some(a => !a.isScheduled);
 
           if (isSingleAlert) {
+            currentHeaderHeadline = headlineText;
             const singleBadgeClass = getHeaderCategoryBadgeClass(primaryAlert);
             headerAlertBadge.className = `cursor-pointer inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg transition-all shrink-0 ${singleBadgeClass}`;
             headerAlertBadge.title = `${headlineText} - Klicken für Details`;
@@ -1848,6 +1861,7 @@
               headerAlertIconSlot.innerHTML = `<i data-lucide="${iconCfg.icon}" class="w-4 h-4 ${iconCfg.colorClass}"></i>`;
             }
           } else {
+            currentHeaderHeadline = '';
             if (hasAnyActive) {
               headerAlertBadge.className = 'cursor-pointer inline-flex items-center space-x-1 px-2 py-1 bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shrink-0';
             } else {
@@ -1872,6 +1886,7 @@
           }
         }
       } else {
+        currentHeaderHeadline = '';
         primaryContainer.innerHTML = "<div class='p-3 bg-white dark:bg-gray-800 rounded-xl text-gray-500 dark:text-gray-400 text-xs border border-gray-200 dark:border-gray-700'>Aktuell liegen keine aktiven Notfall- oder Unwetterwarnungen vor.</div>";
         if (headerAlertBadge) {
           headerAlertBadge.classList.add('hidden');
